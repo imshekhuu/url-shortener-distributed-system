@@ -65,7 +65,9 @@ const registerUserWithoutOauth = async (req: Request, res: Response) => {
     typeof email !== "string" ||
     typeof password !== "string"
   ) {
-    return res.status(400).json({ message: "Name, email, and password are required" });
+    return res
+      .status(400)
+      .json({ message: "Name, email, and password are required" });
   }
 
   const normalizedEmail = email.trim().toLowerCase();
@@ -78,7 +80,9 @@ const registerUserWithoutOauth = async (req: Request, res: Response) => {
       authProvider: "local",
       isEmailVerified: false,
     });
-    const existingUser = await userModel.findOne({ email: validatedData.email });
+    const existingUser = await userModel.findOne({
+      email: validatedData.email,
+    });
     if (existingUser) {
       return res.status(409).json({ message: "User already exists" });
     }
@@ -102,13 +106,11 @@ const registerUserWithoutOauth = async (req: Request, res: Response) => {
       sameSite: "strict",
     });
 
-    res
-      .status(201)
-      .json({
-        message: "User registered successfully",
-        user: newUser,
-        accessToken,
-      });
+    res.status(201).json({
+      message: "User registered successfully",
+      user: newUser,
+      accessToken,
+    });
   } catch (error: unknown) {
     if (error instanceof Error && error.name === "ZodError") {
       return res.status(400).json({ message: error.message });
@@ -120,12 +122,13 @@ const registerUserWithoutOauth = async (req: Request, res: Response) => {
       error instanceof Error &&
       error.message === "Authentication secrets are not configured"
     ) {
-      return res.status(503).json({ message: "Authentication is not configured" });
+      return res
+        .status(503)
+        .json({ message: "Authentication is not configured" });
     }
     return res.status(500).json({ message: "Failed to register user" });
   }
 };
-
 
 /**
  * Controller function to handle user login.
@@ -143,10 +146,12 @@ const loginUser = async (req: Request, res: Response) => {
   }
 
   try {
-    const validatedData = userValidator.pick({ email: true, password: true }).parse({
-      email: email.trim().toLowerCase(),
-      password,
-    });
+    const validatedData = userValidator
+      .pick({ email: true, password: true })
+      .parse({
+        email: email.trim().toLowerCase(),
+        password,
+      });
     const user = await userModel
       .findOne({ email: validatedData.email })
       .select("+password");
@@ -154,13 +159,15 @@ const loginUser = async (req: Request, res: Response) => {
     if (!user?.password) {
       return res.status(400).json({ message: "Invalid email or password" });
     }
-    const isPasswordValid = await bcrypt.compare(validatedData.password, user.password);
+    const isPasswordValid = await bcrypt.compare(
+      validatedData.password,
+      user.password,
+    );
     if (!isPasswordValid) {
       return res.status(400).json({ message: "Invalid email or password" });
     }
 
     const { accessToken, refreshToken } = issueTokens(user);
-
 
     // Save the refresh token in a secure HTTP-only cookie
     res.cookie(settings.AUTH.RefreshTokenCookieName, refreshToken, {
@@ -179,7 +186,6 @@ const loginUser = async (req: Request, res: Response) => {
         authProvider: user.authProvider,
         googleId: user.googleId,
         isEmailVerified: user.isEmailVerified,
-
       },
       accessToken,
     });
@@ -191,12 +197,12 @@ const loginUser = async (req: Request, res: Response) => {
       error instanceof Error &&
       error.message === "Authentication secrets are not configured"
     ) {
-      return res.status(503).json({ message: "Authentication is not configured" });
+      return res
+        .status(503)
+        .json({ message: "Authentication is not configured" });
     }
     return res.status(500).json({ message: "Internal server error" });
   }
 };
-
-
 
 export { registerUserWithoutOauth, loginUser };
