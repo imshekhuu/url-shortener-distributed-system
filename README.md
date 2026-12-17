@@ -1,16 +1,20 @@
 URL Shortener – Distributed System
 
-A distributed URL shortening backend built with Node.js, TypeScript, Express.js, PostgreSQL, Redis, MongoDB, and Apache Kafka.
+A scalable URL Shortener backend built using Node.js, TypeScript, Express.js, PostgreSQL, Redis, MongoDB, and Apache Kafka.
 
-The project focuses on backend engineering concepts such as authentication, caching, database separation, asynchronous event processing, and scalable system architecture.
+The project demonstrates backend engineering concepts including authentication, caching, database separation, asynchronous event processing, and distributed system architecture.
+
+⸻
+
+🏗️ System Architecture
 
 Architecture Overview
 
-Explore the interactive architecture: GitDiagram – URL Shortener Distributed System
+Explore the interactive architecture: GitDiagram
 
-System Architecture Diagram
+Architecture Diagram (Mermaid)
 
-The following diagram represents the application’s major components, their responsibilities, and interactions across the system.
+The following diagram illustrates the application’s major components, their responsibilities, and interactions across the system.
 
 flowchart TD
 subgraph group_http["HTTP API"]
@@ -118,63 +122,253 @@ class node_url_routes,node_url_controller,node_url_validator,node_url_repository
 class node_click_producer,node_consumer,node_click_service toneRose
 class node_redis,node_postgres,node_mongo,node_kafka_config,node_kafka,node_settings,node_browser toneIndigo
 
-Architecture Components
+⸻
 
-Component	Responsibility
-HTTP API	Handles incoming requests
-Authentication	JWT-based request authentication
-Account Management	User registration and account operations
-URL Management	Short URL creation and lookup
-Repository Layer	Database communication
-Redis	URL caching
-PostgreSQL	Short URL and analytics persistence
-MongoDB	User/account persistence
-Kafka Producer	Publishes click events
-Kafka Consumer	Consumes click events
-Click Service	Processes analytics events
+🚀 Key Features
 
-Key Engineering Concepts
+* URL Shortening: Converts long URLs into compact, shareable short URLs.
+* Unique Code Generation: Generates unique short codes for URL identification.
+* Authentication: JWT-based authentication and Google OAuth integration.
+* Redis Caching: Caches URL mappings to reduce repeated database lookups.
+* Click Analytics: Tracks URL clicks through asynchronous event processing.
+* Kafka Integration: Uses Kafka producer-consumer architecture for click events.
+* Database Separation: PostgreSQL for URL data and MongoDB for user/account data.
+* Request Validation: Uses Zod to validate incoming API requests.
+* Layered Architecture: Separates routes, controllers, repositories, services, and infrastructure.
 
-* Layered backend architecture
-* REST API design
-* JWT authentication and Google OAuth
-* Repository pattern
-* Input validation with Zod
-* Cache-aside caching
-* Event-driven architecture
-* Asynchronous producer-consumer communication
-* Relational and document database integration
-* Distributed system fundamentals
+⸻
 
-Technology Stack
+⚙️ Core System Workflows
 
-Category	Technology
+1. URL Creation Workflow
+
+1. Client submits a long URL through the API.
+2. Request reaches the URL route.
+3. Authentication middleware verifies the user when required.
+4. Controller validates the request using Zod.
+5. A unique short code is generated.
+6. URL mapping is saved in PostgreSQL.
+7. API returns the generated short URL.
+
+2. URL Redirection Workflow
+
+1. Visitor accesses the short URL.
+2. Request reaches the short-link controller.
+3. Redis is checked for the URL mapping.
+4. If the URL exists in Redis, the cached value is retrieved.
+5. Otherwise, PostgreSQL is queried.
+6. The retrieved URL can be cached for future requests.
+7. Visitor is redirected to the original destination.
+8. A click event is published to Kafka.
+
+3. Click Analytics Workflow
+
+1. Click producer creates an analytics event.
+2. Event is published through the Kafka client.
+3. Kafka broker distributes the event.
+4. Consumer receives the event.
+5. Click service processes the event.
+6. Analytics data is persisted in PostgreSQL.
+
+⸻
+
+🛠️ Technology Stack
+
+Category	Technologies
 Runtime	Node.js
 Language	TypeScript
-Backend	Express.js
+Backend Framework	Express.js
 Authentication	JWT, Google OAuth
 Validation	Zod
 Relational Database	PostgreSQL
 Document Database	MongoDB
-Cache	Redis
+Caching	Redis
 Message Broker	Apache Kafka
 Containerization	Docker
 Package Manager	pnpm
 
-Engineering Focus
+⸻
 
-This project explores how backend components can work together to build a maintainable and scalable URL-shortening system.
+🧠 Engineering Concepts Demonstrated
 
-The primary engineering focus is on:
+* Layered Architecture
+* REST API Design
+* Repository Pattern
+* Separation of Concerns
+* Authentication and Authorization
+* Cache-Aside Caching Strategy
+* Event-Driven Architecture
+* Asynchronous Processing
+* Producer-Consumer Pattern
+* Database Integration
+* Distributed System Fundamentals
 
-1. Separating responsibilities across application layers.
-2. Reducing repeated database reads through caching.
-3. Decoupling analytics from the redirect request using asynchronous events.
-4. Managing different types of application data with suitable databases.
-5. Building maintainable APIs with TypeScript and validation.
+⸻
 
-Repository
+📐 Design Decisions
 
-GitHub: https://github.com/imshekhuu/url-shortener-distributed-system
+Design Decision	Engineering Reason
+Redis caching	Reduce repeated database reads for frequently accessed URLs
+Kafka messaging	Decouple click analytics from the redirect request
+PostgreSQL	Store structured URL mappings and analytics records
+MongoDB	Manage user/account documents
+TypeScript	Improve type safety and maintainability
+Repository Layer	Separate persistence logic from business logic
+Zod	Validate API inputs at application boundaries
 
-Interactive Architecture: https://gitdiagram.com/imshekhuu/url-shortener-distributed-system
+⸻
+
+📂 Project Structure
+
+url-shortener-distributed-system/
+│
+├── server/
+│   └── src/
+│       ├── app/
+│       │   └── app.ts
+│       │
+│       ├── controllers/
+│       │   ├── userController.ts
+│       │   └── shortUrlController.ts
+│       │
+│       ├── consumer.ts
+│       │
+│       ├── middleware/
+│       │   └── authMiddleware.ts
+│       │
+│       ├── model/
+│       │   └── userModel.ts
+│       │
+│       ├── producers/
+│       │   └── clickProducer.ts
+│       │
+│       ├── repository/
+│       │   ├── userRepository.ts
+│       │   └── shortUrlRepository.ts
+│       │
+│       ├── routes/
+│       │   ├── apiRoute.ts
+│       │   └── v1/
+│       │       ├── authRoute/
+│       │       └── shortUrlRoute/
+│       │
+│       ├── services/
+│       │   └── click.service.ts
+│       │
+│       ├── shared/
+│       │   ├── config/
+│       │   │   ├── redis.ts
+│       │   │   ├── kafka.ts
+│       │   │   └── settingConfig.ts
+│       │   │
+│       │   └── Connections/
+│       │       ├── postgresDb.ts
+│       │       └── mongoDb.ts
+│       │
+│       ├── utils/
+│       │   └── generateCode.ts
+│       │
+│       ├── validator/
+│       │   ├── uservalidator.ts
+│       │   └── urlValidator.ts
+│       │
+│       └── server.ts
+│
+├── docs/
+│   ├── system-architecture.png
+│   └── architecture.mmd
+│
+├── docker-compose.yml
+├── package.json
+├── pnpm-workspace.yaml
+└── README.md
+
+⸻
+
+⚡ Scalability Considerations
+
+The architecture demonstrates several approaches that can support future scaling:
+
+* Caching: Redis can reduce database pressure for frequently accessed URLs.
+* Asynchronous Processing: Kafka separates analytics processing from the redirect request path.
+* Independent Components: Modular application layers make future service extraction easier.
+* Database Separation: Different storage systems handle different data responsibilities.
+* Horizontal Scaling: Stateless API instances can be scaled behind a load balancer, with appropriate shared infrastructure.
+
+⸻
+
+🔮 Future Improvements
+
+* [ ]	Rate limiting and abuse prevention.
+* [ ]	Custom short URL aliases.
+* [ ]	URL expiration and lifecycle management.
+* [ ]	Advanced analytics dashboard.
+* [ ]	Kafka retry and dead-letter queue handling.
+* [ ]	Idempotent click-event processing.
+* [ ]	Load testing and performance benchmarking.
+* [ ]	Monitoring and distributed tracing.
+* [ ]	API documentation with Swagger/OpenAPI.
+
+⸻
+
+📊 Performance Benchmarks
+
+Performance measurements will be added after load testing.
+
+Metric	Result
+Average redirect latency	To be measured
+P95 redirect latency	To be measured
+Requests per second	To be measured
+Redis cache hit ratio	To be measured
+Kafka event processing throughput	To be measured
+
+⸻
+
+💻 Getting Started
+
+Prerequisites
+
+* Node.js
+* pnpm
+* Docker and Docker Compose
+* PostgreSQL
+* MongoDB
+* Redis
+* Kafka
+
+Installation
+
+git clone https://github.com/imshekhuu/url-shortener-distributed-system.git
+cd url-shortener-distributed-system
+pnpm install
+
+Environment Configuration
+
+Create the required environment configuration files based on the variables used in your application.
+
+Do not commit credentials, API secrets, or database passwords.
+
+Start Infrastructure
+
+docker compose up -d
+
+Start Application
+
+Use the development script defined in your package.json:
+
+pnpm dev
+
+⸻
+
+📌 Repository Links
+
+* GitHub Repository: url-shortener-distributed-system
+* Interactive Architecture: GitDiagram
+
+⸻
+
+👨‍💻 Author
+
+Divya Singh
+
+GitHub: @imshekhuu
