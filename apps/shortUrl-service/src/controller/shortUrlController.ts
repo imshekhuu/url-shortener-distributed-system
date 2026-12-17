@@ -1,128 +1,54 @@
 import type { Request, Response } from "express";
-import {
-  createShortUrlWithoutUser,
-  createShortUrlWithUser as createShortUrlForUser,
-} from "../repository/shortUrlRepository.js";
 import { validateUrl } from "@url-shortener-distributed-system/shared";
-import { redis } from "../shared/config/redis.js";
-import { sendMessage } from "../producers/clickProducer.js";
-import postgresDb from "../shared/Connections/postgresDb.js";
-import { randomUUID } from "node:crypto";
+import { createShortUrl } from "../repository/shortUrlRepository.js";
 
-/**
- * Controller function to handle the retrieval of a short URL.
- * @param req - The Express request object.
- * @param res - The Express response object.
- */
-async function createShortUrlwithoutUser(req: Request, res: Response) {
-  //   full: string;
-  //   userId?: mongoose.Types.ObjectId;
-  //   short: string;
-  //   clicks: number;
-
-  const { fullUrl } = req.body as { fullUrl?: unknown };
+async function create(req: Request, res: Response, allowCustomCode: boolean) {
+  const { fullUrl, customCode } = req.body as {
+    fullUrl?: unknown;
+    customCode?: unknown;
+  };
 
   if (typeof fullUrl !== "string" || !fullUrl.trim()) {
     return res.status(400).json({ message: "No data provided" });
   }
-
-  const isUrlValid = await validateUrl(fullUrl);
-  if (!isUrlValid) {
+  if (!(await validateUrl(fullUrl))) {
     return res.status(400).json({ message: "Invalid URL" });
+  }
+  if (
+    allowCustomCode &&
+    customCode !== undefined &&
+    (typeof customCode !== "string" ||
+      !/^[A-Za-z0-9_-]{1,32}$/.test(customCode))
+  ) {
+    return res.status(400).json({ message: "Invalid custom short code" });
   }
 
   try {
-    const result = await createShortUrlWithoutUser(fullUrl.trim());
-    await redis.set(`url:${result.shortUrl}`, fullUrl);
-
+    const requestedCode =
+      allowCustomCode && typeof customCode === "string" ? customCode : undefined;
+    const result = await createShortUrl(
+      fullUrl.trim(),
+      requestedCode,
+    );
     return res.status(200).json(result);
   } catch (error) {
     console.error("Error creating short URL:", error);
-    return res.status(500).json({ message: "Failed to create short URL" });
-  }
-}
-
-/**
- * Controller function to handle the redirection of a short URL.
- * @param req - The Express request object.
- * @param res - The Express response object.
- */
-async function redirectShortUrl(req: Request, res: Response) {
-  const { shortCode } = req.params;
-
-  if (typeof shortCode !== "string" || !shortCode) {
-    return res.status(400).json({
-      message: "Short code is required",
-    });
-  }
-
-  try {
-    let originalUrl = await redis.get(`url:${shortCode}`);
-
-    if (!originalUrl) {
-      const pool = postgresDb.getConnection();
-      if (!pool) {
-        throw new Error(
-          "PostgreSQL is not connected. Set POSTGRES_ENABLED=true.",
-        );
-      }
-
-      const result = await pool.query<{ full_url: string }>(
-        "SELECT full_url FROM short_urls WHERE short_code = $1",
-        [shortCode],
-      );
-
-      if (!result.rows[0]) {
-        return res.status(404).json({ message: "URL not found" });
-      }
-
-      originalUrl = result.rows[0].full_url;
-      await redis.set(`url:${shortCode}`, originalUrl, "EX", 3600);
+    if (
+      error instanceof Error &&
+      error.message === "Custom short URL code is already taken"
+    ) {
+      return res.status(409).json({ message: error.message });
     }
-
-    const clickEvent = {
-      eventId: randomUUID(),
-      shortCode,
-      clickedAt: new Date().toISOString(),
-      referer: req.get("Referer") || null,
-      userAgent: req.get("User-Agent") || null,
-    };
-
-    await sendMessage({ shortUrl: shortCode }, clickEvent);
-
-    return res.redirect(originalUrl);
-  } catch (error) {
-    console.error("Error redirecting short URL:", error);
-
-    return res.status(500).json({
-      message: "Failed to redirect short URL",
-    });
-  }
-}
-
-async function createShortUrlWithUser(
-  req: Request,
-  res: Response,
-): Promise<Response> {
-  const { fullUrl } = req.body as { fullUrl?: unknown };
-
-  if (typeof fullUrl !== "string" || !fullUrl.trim()) {
-    return res.status(400).json({ message: "No data provided" });
-  }
-
-  const isUrlValid = await validateUrl(fullUrl);
-  if (!isUrlValid) {
-    return res.status(400).json({ message: "Invalid URL" });
-  }
-
-  try {
-    const result = await createShortUrlForUser(fullUrl.trim());
-
-    return res.status(200).json(result);
-  } catch (error) {
-    console.error("Error creating short URL:", error);
     return res.status(500).json({ message: "Failed to create short URL" });
   }
 }
 
-export { createShortUrlwithoutUser, redirectShortUrl, createShortUrlWithUser };
+function createShortUrlwithoutUser(req: Request, res: Response) {
+  return create(req, res, false);
+}
+
+function createShortUrlWithUser(req: Request, res: Response) {
+  return create(req, res, true);
+}
+
+export { createShortUrlwithoutUser, createShortUrlWithUser };
