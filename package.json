@@ -1,0 +1,13 @@
+{
+  "name": "url-shortener-distributed-system",
+  "version": "1.0.0",
+  "scripts": {
+    "dev" : "turbo dev",
+    "build" : "turbo build"
+  },
+  "packageManager": "pnpm@12.21.0",
+  "type": "module",
+  "devDependencies": {
+    "turbo": "^2.11.13"
+  }
+}
