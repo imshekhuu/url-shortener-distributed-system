@@ -318,4 +318,6 @@ automated `test` script. Use the HTTP/Postman steps above for API testing.
 
 <p align="center">
   <strong>Built with TypeScript, PostgreSQL, MongoDB, Redis, Kafka and Docker.</strong>
+  <br />
+  <a href="https://github.com/imshekhuu">GitHub Profile</a>
 </p>
