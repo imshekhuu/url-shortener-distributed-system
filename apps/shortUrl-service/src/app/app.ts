@@ -6,6 +6,8 @@ import routes from "../routes/index.js";
 
 const app: Express = express();
 
+app.set("trust proxy", 1);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(requestLogger("short-url-service"));

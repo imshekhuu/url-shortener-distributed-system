@@ -17,6 +17,7 @@
   ],
   "dependencies": {
     "@url-shortener-distributed-system/shared": "workspace:*",
+    "@url-shortener-distributed-system/rate-limiter": "workspace:*",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "dotenv": "^18.0.10",

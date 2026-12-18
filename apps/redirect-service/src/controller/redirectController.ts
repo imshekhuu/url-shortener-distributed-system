@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Request, Response } from "express";
-import { redis } from "../config/redis.js";
+import { redis } from "@url-shortener-distributed-system/rate-limiter";
 import { producer } from "../config/kafka.js";
 import { getDatabase } from "../database.js";
 

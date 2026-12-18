@@ -76,10 +76,13 @@ services:
       PORT: 3001
       NODE_ENV: production
       MONGO_URI: mongodb://mongo:27017/url-shortener
+      REDIS_URL: redis://redis:6379
     expose:
       - "3001"
     depends_on:
       mongo:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     deploy:
       replicas: 4
@@ -102,10 +105,13 @@ services:
       POSTGRES_ENABLED: "true"
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
+      REDIS_URL: redis://redis:6379
     expose:
       - "3002"
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     deploy:
       replicas: 4

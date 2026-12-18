@@ -2,7 +2,7 @@ import "dotenv/config";
 import app from "./app/app.js";
 import { connectDatabase, disconnectDatabase } from "./database.js";
 import { producer } from "./config/kafka.js";
-import { redis } from "./config/redis.js";
+import { redis } from "@url-shortener-distributed-system/rate-limiter";
 
 const port = Number(process.env.PORT) || 3003;
 
@@ -15,6 +15,11 @@ async function startServer() {
     });
   } catch (error) {
     console.error("Failed to start redirect service:", error);
+    await Promise.allSettled([
+      disconnectDatabase(),
+      producer.disconnect(),
+      redis.quit(),
+    ]);
     process.exitCode = 1;
   }
 }

@@ -33,6 +33,7 @@ redirect click events from analytics persistence.
 | URL shortening | Creates unique short codes for valid HTTP/HTTPS URLs |
 | Authentication | Local user registration and login with JWT access tokens |
 | Redis caching | Caches URL lookups for redirects |
+| Distributed rate limiting | Applies per-IP and authenticated-user limits across API replicas using Redis |
 | Kafka analytics | Publishes click events for asynchronous processing |
 | PostgreSQL | Stores short URLs and click analytics |
 | MongoDB | Stores user accounts |
@@ -49,8 +50,10 @@ flowchart LR
     N -->|load balances| S[Short URL service x4]
     N -->|load balances| R[Redirect service x4]
     A --> M[(MongoDB)]
+    A -->|rate-limit counters| D[(Redis)]
     S --> P[(PostgreSQL)]
-    R -->|cache lookup| D[(Redis)]
+    S -->|rate-limit counters| D
+    R -->|cache and rate-limit counters| D
     R -->|cache miss| P
     R -->|publish click| K[Kafka]
     K --> W[Click consumers x4]
@@ -83,6 +86,7 @@ Redis · Apache Kafka · pnpm
 ├── infra/
 │   └── nginx/
 ├── packages/
+│   ├── rate-limiter/
 │   ├── shared/
 │   └── utils/
 ├── server/
@@ -131,6 +135,13 @@ health:
 docker compose ps
 docker compose logs -f nginx auth-service short-url-service redirect-service click-consumer
 ```
+
+The API services share Redis-backed limits across replicas. Defaults are 10
+authentication requests, 30 short-URL creations, and 120 redirects per client
+IP per 60 seconds. Authenticated short-URL requests are keyed by user ID.
+Override these defaults with `RATE_LIMIT_WINDOW_SECONDS`,
+`AUTH_RATE_LIMIT_MAX_REQUESTS`, `SHORT_URL_RATE_LIMIT_MAX_REQUESTS`, and
+`REDIRECT_RATE_LIMIT_MAX_REQUESTS` in `server/.env`.
 
 Stop the containers without deleting the database volumes:
 
@@ -308,7 +319,6 @@ automated `test` script. Use the HTTP/Postman steps above for API testing.
 
 ## 🛣️ Possible next steps
 
-- Add rate limiting
 - Add automated API and integration tests
 - Add Kafka retries and a dead-letter queue
 - Add metrics and distributed tracing

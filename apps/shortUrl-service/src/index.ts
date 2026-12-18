@@ -1,6 +1,7 @@
 import "dotenv/config";
 import app from "./app/app.js";
 import { connectDatabase, disconnectDatabase } from "./database.js";
+import { redis } from "@url-shortener-distributed-system/rate-limiter";
 
 const port = Number(process.env.PORT) || 3002;
 
@@ -12,12 +13,13 @@ async function startServer() {
     });
   } catch (error) {
     console.error("Failed to start short URL service:", error);
+    await Promise.allSettled([disconnectDatabase(), redis.quit()]);
     process.exitCode = 1;
   }
 }
 
 async function shutdown() {
-  await disconnectDatabase();
+  await Promise.allSettled([disconnectDatabase(), redis.quit()]);
   process.exit(0);
 }
 
